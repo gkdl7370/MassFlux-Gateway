@@ -20,3 +20,4 @@ Thumbs.db
 #device-inventory.csv
 benchmark/bin/
 benchmark/obj/
+failed-telemetry/

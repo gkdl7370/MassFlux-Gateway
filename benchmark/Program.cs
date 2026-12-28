@@ -14,11 +14,11 @@ if (args.FirstOrDefault() == "baseline")
 var builder = WebApplication.CreateBuilder();
 builder.Logging.ClearProviders();
 var app = builder.Build();
-var received = new long[1048577];
+var received = new long[1572865];
 var sent = new long[received.Length];
 var signals = new TaskCompletionSource?[received.Length];
 int duplicates = 0, invalid = 0, next = 0;
-app.MapPost("/api/telemetry", (Sample s) =>
+void Accept(Sample s)
 {
     int id = (int)s.ValueX;
     if (id <= 0 || id >= received.Length || s.DeviceId != "BENCH00001" || s.ValueY != -id)
@@ -26,17 +26,21 @@ app.MapPost("/api/telemetry", (Sample s) =>
     else if (Interlocked.CompareExchange(ref received[id], Stopwatch.GetTimestamp(), 0) != 0)
         Interlocked.Increment(ref duplicates);
     else signals[id]?.TrySetResult();
-    return Results.Ok();
+}
+app.MapPost("/api/telemetry", (Sample s) => Accept(s));
+app.MapPost("/api/telemetry/batch", (Sample[] samples) => {
+    foreach (var sample in samples) Accept(sample);
 });
 app.Urls.Add(sink);
 await app.StartAsync();
 Console.WriteLine("engine,round,batch,sent,valid,pps,p50_ms,p95_ms,p99_ms");
-foreach (var engine in new[]{"CSharp", "Netty"})
+foreach (var engine in new[]{"CSharp", "Netty", "Batch"})
 {
     bool cs = engine == "CSharp";
     var command = cs ? new ProcessStartInfo(Environment.ProcessPath!, "baseline")
         : new ProcessStartInfo(args.Single(), "-jar target/gateway-0.0.1-SNAPSHOT.jar --gateway.port=18089 --server.port=0 --api.server.url=" + sink + " --logging.level.root=ERROR");
     command.UseShellExecute = false;
+    if (engine == "Batch") command.Arguments += " --gateway.batch-size=32";
     command.RedirectStandardOutput = true;
     using var process = Process.Start(command)!;
     process.OutputDataReceived += (_, line) => {

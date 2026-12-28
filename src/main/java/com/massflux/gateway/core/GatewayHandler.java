@@ -47,6 +47,7 @@ public class GatewayHandler extends ChannelInboundHandlerAdapter {
                     .build();
 
             apiService.sendTelemetry(packet);
+            apiService.throttle(ctx.channel());
 
         } finally {
             // ByteBuf 참조 카운트 해제 — 누락 시 메모리 누수

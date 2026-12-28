@@ -1,5 +1,7 @@
 # TCP → HTTP 전달 비교
 
+현재 [30회 결과](batch-results.csv)는 CSharp → Netty(단건) → Batch(최대 32건, 2ms) 순입니다. CSV의 batch 열은 TCP 쓰기당 프레임 수입니다. 배치 수신부는 JSON 배열을 역직렬화한 뒤 단건과 같은 방식으로 각 원소를 검증합니다. 전송 건수는 HTTP 요청 수가 아닌 계측 레코드 수입니다. 이전 [20회 결과](results.csv)는 c9669c9에서 측정했습니다.
+
 Windows, Ryzen 5 5600X, Java 21.0.10(17 타깃), .NET SDK 7.0.102 / 런타임 7.0.2, Release. 로컬 단일 호스트에서 C# 다음 Netty 순으로 실행했습니다. 두 런타임의 초기화·JIT, HTTP 클라이언트, JSON 필드, 로깅 비용은 서로 다릅니다. C#은 비동기 BeginReceive 구현입니다.
 
 ## 재현 (저장소 루트, PowerShell)
