@@ -18,3 +18,5 @@ Thumbs.db
 
 # 설정 파일 (보안상 제외)
 #device-inventory.csv
+benchmark/bin/
+benchmark/obj/

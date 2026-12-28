@@ -35,7 +35,8 @@ public class NettyServer {
                     .childHandler(new ChannelInitializer<SocketChannel>() {
                         @Override
                         public void initChannel(SocketChannel ch) {
-                            ch.pipeline().addLast(new GatewayHandler(configManager, apiService));
+                            ch.pipeline().addLast(new io.netty.handler.codec.FixedLengthFrameDecoder(GatewayHandler.FRAME_SIZE),
+                                    new GatewayHandler(configManager, apiService));
                         }
                     });
 

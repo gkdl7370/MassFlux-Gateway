@@ -18,6 +18,34 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class GatewayHandlerTest {
+    @Test
+    void handlesFragmentThenCombinedFrames() {
+        RestApiService api = mock(RestApiService.class);
+        EmbeddedChannel channel = new EmbeddedChannel(
+                new io.netty.handler.codec.FixedLengthFrameDecoder(GatewayHandler.FRAME_SIZE),
+                new GatewayHandler(mock(ConfigManager.class), api));
+        ByteBuf a = validPacket("DEV-000001", 1, 2, 3);
+        ByteBuf b = validPacket("DEV-000002", 4, 5, 6);
+        channel.writeInbound(a.readRetainedSlice(13));
+        verifyNoInteractions(api);
+        channel.writeInbound(Unpooled.wrappedBuffer(a, b));
+        var order = org.mockito.Mockito.inOrder(api);
+        order.verify(api).sendTelemetry(argThat(p -> p.getValueX() == 1));
+        order.verify(api).sendTelemetry(argThat(p -> p.getValueX() == 4));
+        channel.finishAndReleaseAll();
+        assertThat(a.refCnt()).isZero();
+        assertThat(b.refCnt()).isZero();
+    }
+
+    @Test
+    void retriesOnlyExplicitOverload() {
+        for (int code : new int[]{400, 429, 500, 503}) {
+            var error = new org.springframework.web.reactive.function.client.WebClientResponseException(
+                    code, "test", null, null, null);
+            assertThat(RestApiService.retryable(error)).isEqualTo(code == 429 || code == 503);
+        }
+        assertThat(RestApiService.retryable(new java.util.concurrent.TimeoutException())).isFalse();
+    }
 
     @Test
     @DisplayName("정상 패킷을 SensorPacket으로 변환해 API 서비스로 전달한다")

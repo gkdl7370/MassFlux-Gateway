@@ -12,6 +12,7 @@ import java.time.LocalDateTime;
 
 @Slf4j
 public class GatewayHandler extends ChannelInboundHandlerAdapter {
+    static final int FRAME_SIZE = 40;
 
     private final ConfigManager configManager;
     private final RestApiService apiService;
@@ -27,7 +28,7 @@ public class GatewayHandler extends ChannelInboundHandlerAdapter {
         try {
             // 최소 패킷 길이(40byte) + STX(0x02) 헤더 검증
             // TODO: 체크섬 검증 추가 예정
-            if (in.readableBytes() < 40 || in.getByte(0) != 0x02) {
+            if (in.readableBytes() != FRAME_SIZE || in.getByte(0) != 0x02) {
                 log.warn("[Gateway] 유효하지 않은 패킷 수신 - 무시");
                 return;
             }
